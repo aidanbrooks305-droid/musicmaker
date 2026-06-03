@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElevenLabs Music Studio</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d12;
+      --surface: #15151e;
+      --surface2: #1c1c2a;
+      --surface3: #24243a;
+      --border: #2e2e45;
+      --accent: #7c5cfc;
+      --accent2: #b06aff;
+      --accent-glow: rgba(124, 92, 252, 0.35);
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e8e8f0;
+      --text-dim: #9090b0;
+      --text-faint: #5a5a7a;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #a78bfa 0%, #7c5cfc 50%, #b06aff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      color: var(--text-dim);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+    .waveform-icon {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+      height: 36px;
+      margin-bottom: 12px;
+    }
+    .waveform-icon span {
+      width: 4px;
+      border-radius: 2px;
+      background: linear-gradient(to top, #7c5cfc, #b06aff);
+      animation: wave 1.4s ease-in-out infinite;
+    }
+    .waveform-icon span:nth-child(1)  { height: 12px; animation-delay: 0s; }
+    .waveform-icon span:nth-child(2)  { height: 24px; animation-delay: 0.1s; }
+    .waveform-icon span:nth-child(3)  { height: 32px; animation-delay: 0.2s; }
+    .waveform-icon span:nth-child(4)  { height: 20px; animation-delay: 0.3s; }
+    .waveform-icon span:nth-child(5)  { height: 28px; animation-delay: 0.15s; }
+    .waveform-icon span:nth-child(6)  { height: 16px; animation-delay: 0.25s; }
+    .waveform-icon span:nth-child(7)  { height: 36px; animation-delay: 0.05s; }
+    .waveform-icon span:nth-child(8)  { height: 22px; animation-delay: 0.35s; }
+    .waveform-icon span:nth-child(9)  { height: 14px; animation-delay: 0.2s; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.6; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 760px; margin: 0 auto; }
+
+    /* ── API KEY CARD ── */
+    .api-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .api-card .field { flex: 1; }
+    .api-status {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--text-faint);
+      margin-left: 4px;
+      display: inline-block;
+      vertical-align: middle;
+      transition: background 0.3s;
+    }
+    .api-status.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .api-status.err { background: var(--red); }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 5px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #7c5cfc 0%, #9b6dff 100%);
+      color: #fff;
+      box-shadow: 0 2px 12px var(--accent-glow);
+    }
+    .tab-btn:not(.active):hover { background: var(--surface2); color: var(--text); }
+
+    /* ── PANELS ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+    }
+
+    /* ── FORM ELEMENTS ── */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+    label span.badge {
+      display: inline-block;
+      font-size: 10px;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--text-faint);
+      margin-left: 6px;
+      font-weight: 400;
+      vertical-align: middle;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+      width: 100%;
+    }
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="number"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+    select { cursor: pointer; }
+    select option { background: var(--surface2); }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ── DURATION SLIDER ── */
+    .duration-row { display: flex; align-items: center; gap: 14px; }
+    .duration-row input[type="range"] { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: var(--surface3); outline: none; cursor: pointer; }
+    .duration-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #7c5cfc, #b06aff); border: 2px solid #fff; cursor: pointer; box-shadow: 0 0 8px var(--accent-glow); }
+    .duration-val {
+      min-width: 60px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent2);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    /* ── BPM SLIDER ── */
+    .bpm-row { display: flex; align-items: center; gap: 14px; }
+    .bpm-row input[type="range"] { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: var(--surface3); outline: none; cursor: pointer; }
+    .bpm-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #f97316); border: 2px solid #fff; cursor: pointer; box-shadow: 0 0 8px rgba(245,158,11,0.4); }
+    .bpm-val {
+      min-width: 68px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 600;
+      color: #f59e0b;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    /* ── TOGGLE ── */
+    .toggle-group {
+      display: flex;
+      gap: 8px;
+    }
+    .toggle-opt {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .toggle-opt:hover { border-color: var(--accent); color: var(--text); }
+    .toggle-opt.selected {
+      border-color: var(--accent);
+      background: rgba(124, 92, 252, 0.15);
+      color: var(--accent2);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .toggle-opt .icon { font-size: 16px; }
+
+    /* ── PROMPT AREA ── */
+    .prompt-wrapper { position: relative; }
+    .prompt-wrapper textarea { padding-right: 44px; }
+    .enhance-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #7c5cfc, #b06aff);
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: opacity 0.2s, transform 0.1s;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+    .enhance-btn:hover { opacity: 0.85; transform: scale(1.05); }
+    .enhance-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .enhance-hint {
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-top: 4px;
+    }
+    .enhance-hint a { color: var(--accent2); cursor: pointer; text-decoration: none; }
+    .enhance-hint a:hover { text-decoration: underline; }
+
+    /* ── GENERATE BUTTON ── */
+    .generate-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #7c5cfc 0%, #9b6dff 100%);
+      border: none;
+      border-radius: var(--radius);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px var(--accent-glow);
+      letter-spacing: 0.2px;
+    }
+    .generate-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 28px var(--accent-glow); }
+    .generate-btn:active:not(:disabled) { transform: translateY(0); }
+    .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .generate-btn.loading { background: linear-gradient(135deg, #5b3fcf 0%, #7c54d4 100%); }
+
+    /* ── SPINNER ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* ── STATUS ── */
+    .status-bar {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text-dim);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .status-bar.visible { display: flex; }
+    .status-bar.error { border-color: var(--red); color: #fca5a5; background: rgba(239,68,68,0.08); }
+    .status-bar.success { border-color: var(--green); color: #86efac; background: rgba(34,197,94,0.08); }
+    .status-bar.info { border-color: var(--accent); color: #c4b5fd; background: rgba(124,92,252,0.08); }
+
+    /* ── AUDIO PLAYER ── */
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-top: 16px;
+      display: none;
+    }
+    .player-card.visible { display: block; }
+    .player-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .player-title span { font-size: 11px; color: var(--text-faint); font-weight: 400; }
+    audio {
+      width: 100%;
+      border-radius: 8px;
+      accent-color: var(--accent);
+    }
+    .download-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-dim);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .download-btn:hover { border-color: var(--accent); color: var(--accent2); background: rgba(124,92,252,0.08); }
+
+    /* ── SCRIPT ANALYSIS ── */
+    .script-analysis {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-top: 12px;
+      display: none;
+    }
+    .script-analysis.visible { display: block; }
+    .script-analysis h4 { font-size: 12px; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; }
+    .scene-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 500;
+      margin: 3px 4px 3px 0;
+      border: 1px solid;
+    }
+    .scene-tag.opening   { background: rgba(124,92,252,0.15); border-color: #7c5cfc; color: #a78bfa; }
+    .scene-tag.rising    { background: rgba(245,158,11,0.15); border-color: #f59e0b; color: #fcd34d; }
+    .scene-tag.climax    { background: rgba(239,68,68,0.15);  border-color: #ef4444; color: #fca5a5; }
+    .scene-tag.falling   { background: rgba(34,197,94,0.15);  border-color: #22c55e; color: #86efac; }
+    .scene-tag.resolution{ background: rgba(59,130,246,0.15); border-color: #3b82f6; color: #93c5fd; }
+
+    /* ── COMPOSITION PLAN PREVIEW ── */
+    .plan-preview {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: var(--text-dim);
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 200px;
+      overflow-y: auto;
+      display: none;
+    }
+    .plan-preview.visible { display: block; }
+    .plan-preview::-webkit-scrollbar { width: 4px; }
+    .plan-preview::-webkit-scrollbar-track { background: transparent; }
+    .plan-preview::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── SECTION DIVIDER ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+    .footer a { color: var(--text-faint); text-decoration: none; }
+    .footer a:hover { color: var(--accent2); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="waveform-icon">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <h1>ElevenLabs Music Studio</h1>
+    <p>Generate original music with AI — compose by prompt or from a script</p>
+  </div>
+
+  <!-- API Key -->
+  <div class="api-card">
+    <div class="field" style="flex:1">
+      <label>ElevenLabs API Key <span class="api-status" id="apiStatus"></span></label>
+      <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" />
+    </div>
+    <button class="generate-btn" style="width:auto;padding:10px 18px;font-size:13px;box-shadow:none;" onclick="verifyKey()">
+      Verify
+    </button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('compose', this)">
+      <span>🎵</span> Compose Music
+    </button>
+    <button class="tab-btn" onclick="switchTab('script', this)">
+      <span>🎬</span> Script to Music
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       COMPOSE TAB
+  ═══════════════════════════════════════════════════════ -->
+  <div class="panel active" id="panel-compose">
+
+    <!-- Prompt -->
+    <div class="card">
+      <div class="card-title">Your Prompt</div>
+      <div class="field">
+        <label>Describe your music <span class="badge">required</span></label>
+        <div class="prompt-wrapper">
+          <textarea id="composePrompt" rows="3" placeholder="e.g. A driving rock anthem with soaring guitar solos and powerful vocals, building to an epic chorus..."></textarea>
+          <button class="enhance-btn" id="enhanceBtn" onclick="enhancePrompt()" title="Enhance prompt with AI">✨</button>
+        </div>
+        <div class="enhance-hint">Click ✨ to let ElevenLabs <a onclick="enhancePrompt()">auto-enhance your prompt</a> into a full composition plan</div>
+      </div>
+      <div class="plan-preview" id="planPreview"></div>
+    </div>
+
+    <!-- Musical Parameters -->
+    <div class="card">
+      <div class="card-title">Musical Parameters</div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="field">
+          <label>Genre</label>
+          <select id="genre">
+            <option value="">— Any —</option>
+            <option value="pop">Pop</option>
+            <option value="rock">Rock</option>
+            <option value="indie rock">Indie Rock</option>
+            <option value="electronic">Electronic</option>
+            <option value="hip-hop">Hip-Hop</option>
+            <option value="jazz">Jazz</option>
+            <option value="classical">Classical</option>
+            <option value="ambient">Ambient</option>
+            <option value="folk">Folk</option>
+            <option value="country">Country</option>
+            <option value="r&b">R&B / Soul</option>
+            <option value="metal">Metal</option>
+            <option value="punk">Punk</option>
+            <option value="blues">Blues</option>
+            <option value="reggae">Reggae</option>
+            <option value="funk">Funk</option>
+            <option value="cinematic">Cinematic / Score</option>
+            <option value="lo-fi">Lo-Fi</option>
+            <option value="synthwave">Synthwave</option>
+            <option value="drum and bass">Drum & Bass</option>
+            <option value="house">House</option>
+            <option value="techno">Techno</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Mood</label>
+          <select id="mood">
+            <option value="">— Any —</option>
+            <option value="upbeat">Upbeat</option>
+            <option value="energetic">Energetic</option>
+            <option value="happy">Happy</option>
+            <option value="euphoric">Euphoric</option>
+            <option value="calm">Calm</option>
+            <option value="peaceful">Peaceful</option>
+            <option value="melancholic">Melancholic</option>
+            <option value="sad">Sad</option>
+            <option value="dark">Dark</option>
+            <option value="tense">Tense</option>
+            <option value="dramatic">Dramatic</option>
+            <option value="epic">Epic</option>
+            <option value="romantic">Romantic</option>
+            <option value="nostalgic">Nostalgic</option>
+            <option value="mysterious">Mysterious</option>
+            <option value="playful">Playful</option>
+            <option value="aggressive">Aggressive</option>
+            <option value="triumphant">Triumphant</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Key / Scale</label>
+          <select id="keyScale">
+            <option value="">— Any —</option>
+            <option value="C major">C Major</option>
+            <option value="G major">G Major</option>
+            <option value="D major">D Major</option>
+            <option value="A major">A Major</option>
+            <option value="E major">E Major</option>
+            <option value="F major">F Major</option>
+            <option value="A minor">A Minor</option>
+            <option value="E minor">E Minor</option>
+            <option value="D minor">D Minor</option>
+            <option value="G minor">G Minor</option>
+            <option value="C minor">C Minor</option>
+            <option value="B minor">B Minor</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- BPM -->
+      <div class="field" style="margin-bottom:14px;">
+        <label>BPM <span class="badge">beats per minute</span></label>
+        <div class="bpm-row">
+          <input type="range" id="bpmSlider" min="40" max="220" value="120" oninput="updateBPM(this.value)" />
+          <div class="bpm-val" id="bpmVal">120 BPM</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="font-size:11px;color:var(--text-faint)">Slow (40)</span>
+          <span style="font-size:11px;color:var(--text-faint)">Moderate (120)</span>
+          <span style="font-size:11px;color:var(--text-faint)">Fast (220)</span>
+        </div>
+      </div>
+
+      <!-- Duration -->
+      <div class="field">
+        <label>Duration <span class="badge">3s – 600s</span></label>
+        <div class="duration-row">
+          <input type="range" id="durationSlider" min="3" max="600" value="30" oninput="updateDuration(this.value)" />
+          <div class="duration-val" id="durationVal">0:30</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vocals -->
+    <div class="card">
+      <div class="card-title">Vocals</div>
+      <div class="toggle-group">
+        <div class="toggle-opt selected" id="opt-vocals" onclick="selectVocals('vocals')">
+          <span class="icon">🎤</span> With Vocals
+        </div>
+        <div class="toggle-opt" id="opt-instrumental" onclick="selectVocals('instrumental')">
+          <span class="icon">🎸</span> Instrumental Only
+        </div>
+      </div>
+    </div>
+
+    <!-- Generate -->
+    <button class="generate-btn" id="generateBtn" onclick="generateMusic()">
+      <span>🎵</span> Generate Music
+    </button>
+    <div class="status-bar" id="composeStatus"></div>
+    <div class="player-card" id="composePlayer">
+      <div class="player-title">
+        Generated Track <span id="composePlayerMeta"></span>
+      </div>
+      <audio controls id="composeAudio"></audio>
+      <a class="download-btn" id="composeDownload" download="elevenlabs-music.mp3">
+        ⬇ Download MP3
+      </a>
+    </div>
+
+  </div><!-- /panel-compose -->
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCRIPT TO MUSIC TAB
+  ═══════════════════════════════════════════════════════ -->
+  <div class="panel" id="panel-script">
+
+    <div class="card">
+      <div class="card-title">Your Script</div>
+      <div class="field">
+        <label>Paste script, screenplay, story, or scene description</label>
+        <textarea id="scriptInput" rows="10" placeholder="Paste your script here...
+
+ElevenLabs Music Studio will analyze the emotional arc, pacing, and key moments of your script, then compose music that fits each scene or section.
+
+Example:
+ACT 1 - The hero wakes in an empty apartment. Morning light filters through dusty blinds. There's a loneliness here, quiet and unbroken...
+
+ACT 2 - Suddenly the door bursts open. Action. Adrenaline. Everything moves fast now..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Music Settings</div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="field">
+          <label>Genre</label>
+          <select id="scriptGenre">
+            <option value="">— Auto-detect from script —</option>
+            <option value="cinematic">Cinematic / Score</option>
+            <option value="orchestral">Orchestral</option>
+            <option value="ambient">Ambient</option>
+            <option value="electronic">Electronic</option>
+            <option value="rock">Rock</option>
+            <option value="pop">Pop</option>
+            <option value="jazz">Jazz</option>
+            <option value="folk">Folk</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Duration</label>
+          <div class="duration-row">
+            <input type="range" id="scriptDurationSlider" min="10" max="600" value="60" oninput="updateScriptDuration(this.value)" />
+            <div class="duration-val" id="scriptDurationVal">1:00</div>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>Vocals</label>
+        <div class="toggle-group">
+          <div class="toggle-opt" id="script-opt-vocals" onclick="selectScriptVocals('vocals')">
+            <span class="icon">🎤</span> Allow Vocals
+          </div>
+          <div class="toggle-opt selected" id="script-opt-instrumental" onclick="selectScriptVocals('instrumental')">
+            <span class="icon">🎸</span> Instrumental
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="scriptGenerateBtn" onclick="generateScriptMusic()" style="background:linear-gradient(135deg,#1d4ed8,#4f46e5);">
+      <span>🎬</span> Generate Music from Script
+    </button>
+
+    <div class="script-analysis" id="scriptAnalysis">
+      <h4>Script Analysis</h4>
+      <div id="sceneTagsContainer"></div>
+    </div>
+
+    <div class="status-bar" id="scriptStatus"></div>
+    <div class="player-card" id="scriptPlayer">
+      <div class="player-title">
+        Score — Generated from Script <span id="scriptPlayerMeta"></span>
+      </div>
+      <audio controls id="scriptAudio"></audio>
+      <a class="download-btn" id="scriptDownload" download="elevenlabs-script-music.mp3">
+        ⬇ Download MP3
+      </a>
+    </div>
+
+  </div><!-- /panel-script -->
+
+  <div class="footer">
+    Powered by <a href="https://elevenlabs.io" target="_blank">ElevenLabs</a> Eleven Music API &nbsp;·&nbsp; Audio files are saved to your downloads
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  // ─── STATE ───────────────────────────────────────────────────────────
+  let vocalsMode   = 'vocals';       // 'vocals' | 'instrumental'
+  let scriptVocals = 'instrumental';
+  let compositionPlan = null;        // set after enhance
+
+  // ─── HELPERS ─────────────────────────────────────────────────────────
+  function getKey() {
+    return document.getElementById('apiKey').value.trim();
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function updateBPM(val) {
+    document.getElementById('bpmVal').textContent = `${val} BPM`;
+  }
+  function updateDuration(val) {
+    document.getElementById('durationVal').textContent = formatTime(Number(val));
+  }
+  function updateScriptDuration(val) {
+    document.getElementById('scriptDurationVal').textContent = formatTime(Number(val));
+  }
+
+  function selectVocals(mode) {
+    vocalsMode = mode;
+    document.getElementById('opt-vocals').classList.toggle('selected', mode === 'vocals');
+    document.getElementById('opt-instrumental').classList.toggle('selected', mode === 'instrumental');
+  }
+  function selectScriptVocals(mode) {
+    scriptVocals = mode;
+    document.getElementById('script-opt-vocals').classList.toggle('selected', mode === 'vocals');
+    document.getElementById('script-opt-instrumental').classList.toggle('selected', mode === 'instrumental');
+  }
+
+  function setStatus(elId, msg, type = 'info') {
+    const el = document.getElementById(elId);
+    el.textContent = msg;
+    el.className = `status-bar visible ${type}`;
+  }
+  function clearStatus(elId) {
+    document.getElementById(elId).classList.remove('visible');
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${name}`).classList.add('active');
+  }
+
+  // ─── BUILD FULL PROMPT ───────────────────────────────────────────────
+  function buildFullPrompt() {
+    const base    = document.getElementById('composePrompt').value.trim();
+    const genre   = document.getElementById('genre').value;
+    const mood    = document.getElementById('mood').value;
+    const key     = document.getElementById('keyScale').value;
+    const bpm     = document.getElementById('bpmSlider').value;
+    const isInstr = vocalsMode === 'instrumental';
+
+    let extras = [];
+    if (genre)   extras.push(genre);
+    if (mood)    extras.push(`${mood} mood`);
+    if (key)     extras.push(key);
+    extras.push(`${bpm} BPM`);
+    if (isInstr) extras.push('instrumental, no vocals');
+    else         extras.push('with vocals');
+
+    return base ? `${base}. Style: ${extras.join(', ')}.` : extras.join(', ');
+  }
+
+  // ─── VERIFY KEY ──────────────────────────────────────────────────────
+  async function verifyKey() {
+    const key = getKey();
+    if (!key) { alert('Please enter your API key.'); return; }
+
+    const statusDot = document.getElementById('apiStatus');
+    statusDot.className = 'api-status';
+    statusDot.title = 'Checking...';
+
+    try {
+      // Test with a benign API call
+      const res = await fetch('https://api.elevenlabs.io/v1/user', {
+        headers: { 'xi-api-key': key }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        statusDot.className = 'api-status ok';
+        statusDot.title = `Connected: ${data.first_name || data.email || 'Verified'}`;
+      } else {
+        statusDot.className = 'api-status err';
+        statusDot.title = `Error ${res.status}`;
+      }
+    } catch (e) {
+      statusDot.className = 'api-status err';
+      statusDot.title = 'Connection error';
+    }
+  }
+
+  // ─── ENHANCE PROMPT ──────────────────────────────────────────────────
+  async function enhancePrompt() {
+    const key = getKey();
+    if (!key) { alert('Please enter your API key first.'); return; }
+
+    const prompt = buildFullPrompt();
+    if (!prompt) { alert('Please enter a prompt first.'); return; }
+
+    const btn = document.getElementById('enhanceBtn');
+    const preview = document.getElementById('planPreview');
+    btn.disabled = true;
+    btn.textContent = '⏳';
+
+    try {
+      const res = await fetch('https://api.elevenlabs.io/v1/music/create-composition-plan', {
+        method: 'POST',
+        headers: {
+          'xi-api-key': key,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prompt })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail?.message || `API error ${res.status}`);
+      }
+
+      const data = await res.json();
+      compositionPlan = data.composition_plan || data;
+
+      preview.textContent = JSON.stringify(compositionPlan, null, 2);
+      preview.classList.add('visible');
+      btn.textContent = '✅';
+      setTimeout(() => { btn.textContent = '✨'; btn.disabled = false; }, 2000);
+
+    } catch (e) {
+      btn.textContent = '✨';
+      btn.disabled = false;
+      alert(`Could not enhance prompt: ${e.message}`);
+    }
+  }
+
+  // ─── GENERATE MUSIC (COMPOSE) ─────────────────────────────────────────
+  async function generateMusic() {
+    const key = getKey();
+    if (!key) { alert('Please enter your API key.'); return; }
+
+    const durationSec = Number(document.getElementById('durationSlider').value);
+    const isInstrumental = vocalsMode === 'instrumental';
+
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.innerHTML = '<div class="spinner"></div> Composing…';
+
+    clearStatus('composeStatus');
+    document.getElementById('composePlayer').classList.remove('visible');
+
+    try {
+      let endpoint, body;
+
+      if (compositionPlan) {
+        // Use detailed endpoint if we have a composition plan
+        endpoint = 'https://api.elevenlabs.io/v1/music/compose/detailed';
+        body = {
+          composition_plan: compositionPlan,
+          duration_ms: durationSec * 1000,
+          force_instrumental: isInstrumental,
+          output_format: 'mp3_44100_128',
+        };
+        setStatus('composeStatus', '⚙️  Composing from enhanced plan…');
+      } else {
+        // Simple compose
+        endpoint = 'https://api.elevenlabs.io/v1/music/compose';
+        body = {
+          prompt: buildFullPrompt(),
+          duration_ms: durationSec * 1000,
+          force_instrumental: isInstrumental,
+          output_format: 'mp3_44100_128',
+        };
+        setStatus('composeStatus', '🎵 Generating — this may take 15–60 seconds…');
+      }
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': key,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail?.message || errData.message || `API error ${res.status}`);
+      }
+
+      const audioBlob = await res.blob();
+      const url = URL.createObjectURL(audioBlob);
+
+      const audio = document.getElementById('composeAudio');
+      audio.src = url;
+      document.getElementById('composeDownload').href = url;
+      document.getElementById('composePlayerMeta').textContent = `· ${formatTime(durationSec)} · MP3`;
+      document.getElementById('composePlayer').classList.add('visible');
+
+      setStatus('composeStatus', '✅ Music generated successfully!', 'success');
+
+    } catch (e) {
+      setStatus('composeStatus', `❌ ${e.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.innerHTML = '<span>🎵</span> Generate Music';
+    }
+  }
+
+  // ─── ANALYZE SCRIPT ──────────────────────────────────────────────────
+  function analyzeScript(text) {
+    const wordCount = text.split(/\s+/).length;
+    const lower     = text.toLowerCase();
+
+    // Detect emotional arc
+    const sections = [];
+    const lineGroups = text.split(/\n{2,}/).filter(s => s.trim());
+
+    // Simple heuristics
+    const arcKeywords = {
+      opening:    ['begin', 'start', 'open', 'morning', 'dawn', 'quiet', 'still', 'peaceful', 'introduce', 'introduction'],
+      rising:     ['suddenly', 'quickly', 'rush', 'discover', 'realize', 'tension', 'build', 'accelerate', 'faster', 'urgency'],
+      climax:     ['battle', 'fight', 'crisis', 'peak', 'explosion', 'burst', 'chaos', 'climax', 'intense', 'maximum'],
+      falling:    ['after', 'aftermath', 'calm', 'slow', 'quiet', 'recover', 'reflect', 'breathe', 'reduce'],
+      resolution: ['end', 'final', 'last', 'peace', 'resolve', 'conclude', 'fade', 'sunset', 'close', 'complete', 'finish'],
+    };
+
+    const detected = [];
+    for (const [arc, kws] of Object.entries(arcKeywords)) {
+      if (kws.some(kw => lower.includes(kw))) detected.push(arc);
+    }
+    if (detected.length === 0) detected.push('opening', 'climax', 'resolution');
+
+    return { wordCount, lineGroups: lineGroups.length, detected };
+  }
+
+  // ─── GENERATE MUSIC FROM SCRIPT ──────────────────────────────────────
+  async function generateScriptMusic() {
+    const key    = getKey();
+    const script = document.getElementById('scriptInput').value.trim();
+
+    if (!key)    { alert('Please enter your API key.'); return; }
+    if (!script) { alert('Please paste a script.'); return; }
+
+    const genre   = document.getElementById('scriptGenre').value;
+    const durSec  = Number(document.getElementById('scriptDurationSlider').value);
+    const isInstr = scriptVocals === 'instrumental';
+
+    const btn = document.getElementById('scriptGenerateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Analyzing script…';
+
+    clearStatus('scriptStatus');
+    document.getElementById('scriptPlayer').classList.remove('visible');
+
+    // Analyze script
+    const analysis = analyzeScript(script);
+
+    // Show analysis UI
+    const container = document.getElementById('sceneTagsContainer');
+    container.innerHTML = analysis.detected.map(arc =>
+      `<span class="scene-tag ${arc}">${arc.charAt(0).toUpperCase() + arc.slice(1)}</span>`
+    ).join('') + `<span class="scene-tag" style="background:rgba(144,144,176,0.1);border-color:var(--border);color:var(--text-dim)">${analysis.wordCount} words · ${analysis.lineGroups} sections</span>`;
+    document.getElementById('scriptAnalysis').classList.add('visible');
+
+    setStatus('scriptStatus', '🎬 Building composition plan from script…', 'info');
+
+    try {
+      // Build a rich prompt from the script
+      const scriptSummary = script.length > 600 ? script.substring(0, 600) + '…' : script;
+      const genreHint = genre ? `Genre: ${genre}.` : 'Genre: cinematic orchestral.';
+      const vocalHint = isInstr ? 'Instrumental only, no lyrics.' : 'May include wordless vocals or choir.';
+
+      const prompt = `Compose music that perfectly accompanies this script/scene. Match the emotional arc, pacing, and dramatic moments exactly. ${genreHint} ${vocalHint}\n\nSCRIPT:\n${scriptSummary}`;
+
+      btn.innerHTML = '<div class="spinner"></div> Generating score…';
+      setStatus('scriptStatus', '🎵 Generating — this may take 15–90 seconds…', 'info');
+
+      const res = await fetch('https://api.elevenlabs.io/v1/music/compose', {
+        method: 'POST',
+        headers: {
+          'xi-api-key': key,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          prompt,
+          duration_ms: durSec * 1000,
+          force_instrumental: isInstr,
+          output_format: 'mp3_44100_128',
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail?.message || errData.message || `API error ${res.status}`);
+      }
+
+      const audioBlob = await res.blob();
+      const url = URL.createObjectURL(audioBlob);
+
+      const audio = document.getElementById('scriptAudio');
+      audio.src = url;
+      document.getElementById('scriptDownload').href = url;
+      document.getElementById('scriptPlayerMeta').textContent = `· ${formatTime(durSec)} · MP3`;
+      document.getElementById('scriptPlayer').classList.add('visible');
+
+      setStatus('scriptStatus', '✅ Score generated from script!', 'success');
+
+    } catch (e) {
+      setStatus('scriptStatus', `❌ ${e.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>🎬</span> Generate Music from Script';
+    }
+  }
+
+  // ─── INIT ─────────────────────────────────────────────────────────────
+  // Restore key from sessionStorage (not localStorage — in-session only)
+  const savedKey = sessionStorage.getItem('el_key');
+  if (savedKey) document.getElementById('apiKey').value = savedKey;
+
+  document.getElementById('apiKey').addEventListener('input', function() {
+    sessionStorage.setItem('el_key', this.value);
+    document.getElementById('apiStatus').className = 'api-status';
+    compositionPlan = null;
+    document.getElementById('planPreview').classList.remove('visible');
+  });
+
+  // Reset composition plan when prompt changes
+  document.getElementById('composePrompt').addEventListener('input', function() {
+    compositionPlan = null;
+    document.getElementById('planPreview').classList.remove('visible');
+    document.getElementById('enhanceBtn').textContent = '✨';
+  });
+</script>
+</body>
+</html>
